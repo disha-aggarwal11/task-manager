@@ -3,6 +3,8 @@ package com.disha.taskmanager.config;
 import com.disha.taskmanager.security.JwtFilter;
 
 import com.disha.taskmanager.security.OAuth2LoginSuccessHandler;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -22,6 +24,9 @@ public class SecurityConfig {
     private final JwtFilter jwtFilter;
     private final OAuth2LoginSuccessHandler successHandler;
 
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
     public SecurityConfig(JwtFilter jwtFilter, OAuth2LoginSuccessHandler successHandler
     ) {
         this.jwtFilter = jwtFilter;
@@ -40,15 +45,31 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
 
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/login/**").permitAll()
-                        .requestMatchers("/oauth2/**").permitAll()
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers(
+                                "/auth/**",
+                                "/login/**",
+                                "/oauth2/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
+                        .requestMatchers("/admin/**", "/users/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
+                )
+
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"message\":\"Authentication required\"}");
+                        })
                 )
 
                 .oauth2Login(oauth -> oauth
                         .successHandler(successHandler)
+                        .failureHandler((request, response, exception) ->
+                                response.sendRedirect(frontendUrl + "/login?error=access_denied")
+                        )
                 )
 
                 .addFilterBefore(
@@ -70,8 +91,11 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
+        configuration.setAllowedOriginPatterns(
+                List.of(
+                        "http://localhost:*",
+                        "http://127.0.0.1:*"
+                )
         );
 
         configuration.setAllowedMethods(

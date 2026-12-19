@@ -8,7 +8,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -37,17 +36,14 @@ public class PasswordResetService {
                 .orElseThrow(() ->
                         new RuntimeException("User not found"));
 
-        // Delete old reset token if present
-        tokenRepository.deleteByUser(user);
-
         String token = UUID.randomUUID().toString();
 
-        PasswordResetToken resetToken =
-                new PasswordResetToken(
-                        token,
-                        user,
-                        LocalDateTime.now().plusMinutes(15)
-                );
+        tokenRepository.deleteByUser(user);
+
+        PasswordResetToken resetToken = new PasswordResetToken();
+        resetToken.setUser(user);
+        resetToken.setToken(token);
+        resetToken.setExpiryDate(LocalDateTime.now().plusMinutes(15));
 
         tokenRepository.save(resetToken);
 

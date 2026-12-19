@@ -25,9 +25,16 @@ public class JwtService {
     private long jwtExpiration;
 
     // Generate JWT
+    // Generate JWT
     public String generateToken(UserEntity user) {
 
         Map<String, Object> claims = new HashMap<>();
+
+        // Safety check
+        if (user.getRole() == null) {
+            throw new RuntimeException("User has no role assigned.");
+        }
+
         claims.put("role", user.getRole().name());
 
         return Jwts.builder()
@@ -38,6 +45,8 @@ public class JwtService {
                 .signWith(getSigningKey())
                 .compact();
     }
+
+
 
     // Extract Email (Subject)
     public String extractEmail(String token) {

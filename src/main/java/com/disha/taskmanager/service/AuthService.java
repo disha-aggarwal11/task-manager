@@ -53,7 +53,8 @@ public class AuthService {
         return new UserResponse(
                 savedUser.getId(),
                 savedUser.getUsername(),
-                savedUser.getEmail()
+                savedUser.getEmail(),
+                savedUser.getCreatedAt()
         );
     }
 
@@ -70,12 +71,21 @@ public class AuthService {
 
         String accessToken = jwtService.generateToken(user);
 
+        boolean rememberMe = request.rememberMe() != null && request.rememberMe();
         RefreshToken refreshToken =
-                refreshTokenService.createRefreshToken(user);
+                refreshTokenService.createRefreshToken(user, rememberMe);
+
+        UserResponse userResponse = new UserResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getCreatedAt()
+        );
 
         return new LoginResponse(
                 accessToken,
-                refreshToken.getToken()
+                refreshToken.getToken(),
+                userResponse
         );
     }
 
@@ -95,9 +105,17 @@ public class AuthService {
         String accessToken =
                 jwtService.generateAccessToken(user);
 
+        UserResponse userResponse = new UserResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getCreatedAt()
+        );
+
         return new LoginResponse(
                 accessToken,
-                refreshToken.getToken()
+                refreshToken.getToken(),
+                userResponse
         );
     }
     public void logout(String refreshToken) {
@@ -118,9 +136,17 @@ public class AuthService {
         RefreshToken refreshToken =
                 refreshTokenService.createRefreshToken(user);
 
+        UserResponse userResponse = new UserResponse(
+                user.getId(),
+                user.getUsername(),
+                user.getEmail(),
+                user.getCreatedAt()
+        );
+
         return new LoginResponse(
                 accessToken,
-                refreshToken.getToken()
+                refreshToken.getToken(),
+                userResponse
         );
     }
 }
